@@ -72,13 +72,17 @@ npm start
 
 ### Configuration
 
-| Variable | Required | Description |
-|---|---|---|
-| `TELEGRAM_BOT_TOKEN` | Yes | Token from @BotFather |
-| `KIRO_CLI_PATH` | No | Path to kiro-cli binary (default: `kiro-cli`) |
-| `KIRO_WORKSPACE` | No | Workspace directory (default: current dir) |
-| `ALLOWED_USERS` | No | Comma-separated Telegram user IDs |
-| `KIRO_AGENT` | No | Custom agent name from `.kiro/agents/` |
+| Variable | Required | Default | Description |
+|---|---|---|---|
+| `TELEGRAM_BOT_TOKEN` | **Yes** | — | Token from [@BotFather](https://t.me/BotFather) |
+| `KIRO_CLI_PATH` | No | `kiro-cli` | Full path to kiro-cli binary. Find with `which kiro-cli` |
+| `KIRO_WORKSPACE` | No | Current directory | Workspace directory Kiro operates in |
+| `ALLOWED_USERS` | No | _(all users)_ | Comma-separated Telegram user IDs. Get yours from [@userinfobot](https://t.me/userinfobot) |
+| `KIRO_AGENT` | No | _(default agent)_ | Custom agent name from `.kiro/agents/` |
+
+> **Finding your Telegram user ID:** Message [@userinfobot](https://t.me/userinfobot) on Telegram. It replies with your numeric ID.
+
+> **Finding kiro-cli path:** Run `which kiro-cli` in your terminal. Common paths: `~/.local/bin/kiro-cli` (Linux), `/usr/local/bin/kiro-cli` (macOS).
 
 ### Using a Custom Agent
 
@@ -175,6 +179,54 @@ Your bot now has access to AWS documentation search.
 - Kiro CLI must be authenticated on the host machine
 - MCP servers run on the host, not in the cloud
 - Telegram's 4096 char limit requires message splitting
+
+## FAQ
+
+**Q: The bot starts but Kiro never responds.**
+A: Check that `kiro-cli` is authenticated. Run `kiro-cli chat` in your terminal first — if that works, the bot will too. Also verify `KIRO_CLI_PATH` points to the correct binary.
+
+**Q: I get "Timeout: session/new".**
+A: This usually means Kiro CLI can't create a session. Check: (1) you're logged in (`kiro-cli login`), (2) the workspace path exists, (3) no other ACP process is stuck — `pkill -f "kiro-cli acp"` and retry.
+
+**Q: MCP tools aren't working (e.g., web search).**
+A: MCP servers are configured in your agent JSON or `~/.kiro/settings/mcp.json`. The bot uses whatever MCP servers Kiro CLI has access to. Run `kiro-cli chat` and type `/mcp` to verify which servers are loaded.
+
+**Q: Can multiple people use the same bot?**
+A: Currently one ACP session is shared across all users. Set `ALLOWED_USERS` to restrict access. Multi-user session isolation is on the roadmap.
+
+**Q: How do I run this on a server 24/7?**
+A: See [CONTRIBUTING.md](CONTRIBUTING.md) for systemd and pm2 deployment guides. A `kiro-telegram-bot.service` file is included.
+
+**Q: Can I use this with a custom agent?**
+A: Yes. Create `.kiro/agents/my-agent.json` in your workspace, then set `KIRO_AGENT=my-agent` in `.env`. See the "Using a Custom Agent" section above.
+
+**Q: Does this work with remote MCP servers (HTTP/SSE)?**
+A: Kiro CLI supports remote MCP servers with OAuth. Configure them in your `mcp.json` — the bot inherits whatever Kiro has access to.
+
+**Q: Telegram says "⛔ Not authorized".**
+A: Your Telegram user ID isn't in `ALLOWED_USERS`. Message [@userinfobot](https://t.me/userinfobot) to get your ID, then add it to `.env`.
+
+## Improvement Ideas
+
+Want to contribute? Here are concrete improvements, ordered by impact:
+
+### High Impact
+- [ ] **Auto-restart on crash** — Detect ACP process exit, restart with exponential backoff (1s, 2s, 4s, max 30s), notify user
+- [ ] **Typing indicator throughout** — Keep sending `typing` action during long tool chains, not just at the start
+- [ ] **Webhook mode** — Replace polling with Telegram webhooks for serverless deployment (Lambda + API Gateway)
+
+### Medium Impact
+- [ ] **Multi-user sessions** — Separate ACP session per Telegram user ID, with session pool management
+- [ ] **Slash command passthrough** — Forward `/mcp`, `/agent`, `/context`, `/compact` to Kiro's `_kiro.dev/commands/execute` ACP extension
+- [ ] **Message queue** — Queue messages per user instead of rejecting concurrent requests
+- [ ] **Session persistence** — Save/restore session ID across bot restarts using `session/load`
+
+### Nice to Have
+- [ ] **Voice messages** — Receive Telegram voice notes → speech-to-text → prompt → response
+- [ ] **Image support** — Forward photos to Kiro (ACP supports `image` content type)
+- [ ] **Slack adapter** — Second channel using the same ACP client
+- [ ] **Docker deployment** — Dockerfile with kiro-cli pre-installed
+- [ ] **Health check endpoint** — Simple HTTP server for monitoring (uptime, session status, last message time)
 
 ## What's Next
 
