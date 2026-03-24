@@ -1,0 +1,14 @@
+{
+  "name": "kiro-acp-telegram-bot",
+  "version": "1.0.0",
+  "description": "Connect Kiro CLI to Telegram using the Agent Client Protocol (ACP)",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js"
+  },
+  "keywords": ["kiro", "acp", "telegram", "mcp", "ai-agent"],
+  "license": "MIT-0",
+  "dependencies": {
+    "node-telegram-bot-api": "^0.66.0"
+  }
+}
