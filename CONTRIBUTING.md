@@ -3,7 +3,7 @@
 ## Development Setup
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/kiro-acp-telegram-bot.git
+git clone https://github.com/ajitnk-lab/kiro-acp-telegram-bot.git
 cd kiro-acp-telegram-bot
 npm install
 cp .env.example .env
@@ -30,7 +30,7 @@ tail -f bot.log
 ssh user@your-server
 
 # Clone and setup
-git clone https://github.com/YOUR_USERNAME/kiro-acp-telegram-bot.git
+git clone https://github.com/ajitnk-lab/kiro-acp-telegram-bot.git
 cd kiro-acp-telegram-bot
 npm install
 cp .env.example .env
