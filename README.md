@@ -6,40 +6,11 @@ Connect [Kiro CLI](https://kiro.dev/cli/) to Telegram using the [Agent Client Pr
 
 ## Architecture
 
-```
-┌──────────────┐     ┌──────────────────────────────────────────────────┐
-│              │     │              Node.js Bridge                      │
-│   Telegram   │     │                                                  │
-│    User      │────▶│  ┌─────────────┐    ┌────────────────────────┐  │
-│   (Mobile)   │     │  │  Telegram    │    │     ACP Client         │  │
-│              │◀────│  │  Adapter     │───▶│  (JSON-RPC 2.0/stdio)  │  │
-│              │     │  │             │    │                        │  │
-└──────────────┘     │  │  • Auth     │    │  • initialize          │  │
-                     │  │  • Typing   │    │  • session/new         │  │
-                     │  │  • Split    │    │  • session/prompt      │  │
-                     │  └─────────────┘    │  • fs/readTextFile     │  │
-                     │                     │  • terminal/execute    │  │
-                     │                     └───────────┬────────────┘  │
-                     └─────────────────────────────────┼───────────────┘
-                                                       │ stdin/stdout
-                                              ┌────────▼────────┐
-                                              │    Kiro CLI      │
-                                              │   (ACP Agent)    │
-                                              │                  │
-                                              │  • AI Model      │
-                                              │  • Built-in tools│
-                                              │  • File system   │
-                                              │  • Terminal       │
-                                              └────────┬─────────┘
-                                                       │
-                                              ┌────────▼─────────┐
-                                              │   MCP Servers     │
-                                              │                   │
-                                              │  • Web search     │
-                                              │  • AWS docs       │
-                                              │  • Custom tools   │
-                                              └───────────────────┘
-```
+![Architecture Diagram](architecture-diagram.png)
+
+### Protocol Flow
+
+![Protocol Flow](protocol-flow.png)
 
 ## How It Works
 
