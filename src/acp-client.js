@@ -10,6 +10,8 @@
 
 const { spawn } = require("child_process");
 const { EventEmitter } = require("events");
+const fs = require("fs");
+const path = require("path");
 
 const KIRO_CLI = process.env.KIRO_CLI_PATH || "kiro-cli";
 const WORKSPACE = process.env.KIRO_WORKSPACE || process.cwd();
@@ -22,6 +24,7 @@ class AcpClient extends EventEmitter {
     this.nextId = 0;
     this.pending = new Map();
     this.buffer = "";
+    this.notifier = null; // Set from index.js after Telegram adapter is ready
   }
 
   /**
@@ -137,6 +140,7 @@ class AcpClient extends EventEmitter {
 
   _send(msg) {
     if (!this.proc?.stdin.writable) throw new Error("ACP process not running");
+    this._debugLog("→", msg);
     this.proc.stdin.write(JSON.stringify(msg) + "\n");
   }
 
@@ -154,6 +158,8 @@ class AcpClient extends EventEmitter {
   }
 
   _handleMessage(msg) {
+    this._debugLog("←", msg);
+
     // Response to our request
     if (msg.id !== undefined && this.pending.has(msg.id)) {
       const { resolve, reject, timeout } = this.pending.get(msg.id);
@@ -190,17 +196,21 @@ class AcpClient extends EventEmitter {
   /**
    * Handle requests FROM Kiro (tool execution).
    * Kiro may request file reads, writes, or terminal commands.
+   * After each operation, fires a fire-and-forget notification to Telegram
+   * so the user can observe what Kiro is doing in real-time.
    */
   async _dispatch(method, params) {
-    const fs = require("fs");
-    const path = require("path");
+    const start = Date.now();
 
     switch (method) {
       case "fs/readTextFile": {
         const p = params.path.startsWith("/")
           ? params.path
           : path.join(WORKSPACE, params.path);
-        return { content: fs.readFileSync(p, "utf-8") };
+        const content = fs.readFileSync(p, "utf-8");
+        const result = { content };
+        this._fireNotify({ method, params, result, durationMs: Date.now() - start });
+        return result;
       }
       case "fs/writeTextFile": {
         const p = params.path.startsWith("/")
@@ -208,20 +218,48 @@ class AcpClient extends EventEmitter {
           : path.join(WORKSPACE, params.path);
         fs.mkdirSync(path.dirname(p), { recursive: true });
         fs.writeFileSync(p, params.content, "utf-8");
-        return { success: true };
+        const result = { success: true };
+        this._fireNotify({ method, params, result, durationMs: Date.now() - start });
+        return result;
       }
       case "terminal/execute": {
-        const { execSync } = require("child_process");
-        const out = execSync(params.command, {
+        const { spawnSync } = require("child_process");
+        const r = spawnSync(params.command, {
+          shell: true,
           cwd: WORKSPACE,
           timeout: 30_000,
           encoding: "utf-8",
         });
-        return { output: out };
+        const exitCode = r.status ?? 1;
+        const output = r.stdout || "";
+        const stderr = r.stderr || "";
+        this._fireNotify({ method, params, exitCode, output, durationMs: Date.now() - start });
+        if (r.error) throw r.error;
+        // Return stdout; include stderr if there was no stdout
+        return { output: output || stderr };
       }
       default:
         throw new Error(`Unsupported: ${method}`);
     }
+  }
+
+  // Fire-and-forget: never block Kiro waiting for Telegram delivery
+  _fireNotify(info) {
+    if (!this.notifier) return;
+    this.notifier.notify(info).catch((err) =>
+      console.error("[acp] notify failed:", err.message)
+    );
+  }
+
+  // Append every JSON-RPC message (both directions) to DEBUG_ACP_LOG if set.
+  // Useful for one-time protocol observation before building gating logic.
+  _debugLog(direction, msg) {
+    const logPath = process.env.DEBUG_ACP_LOG;
+    if (!logPath) return;
+    const entry = JSON.stringify({ t: Date.now(), dir: direction, msg }) + "\n";
+    try {
+      fs.appendFileSync(logPath, entry);
+    } catch (_) {}
   }
 }
 

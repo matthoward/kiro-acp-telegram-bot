@@ -8,10 +8,19 @@
  *   1. Copy .env.example to .env and configure
  *   2. npm install
  *   3. npm start
+ *
+ * Optional observability:
+ *   Set NOTIFY_CHAT_ID to receive a real-time activity feed of every file
+ *   read/write and shell command Kiro executes (fire-and-forget, never
+ *   blocks Kiro).
+ *
+ *   Set DEBUG_ACP_LOG to a file path to capture all raw JSON-RPC traffic
+ *   in both directions for protocol inspection.
  */
 
 const AcpClient = require("./acp-client");
 const TelegramAdapter = require("./telegram");
+const TelegramNotifier = require("./notifier");
 
 // Load .env
 try {
@@ -43,6 +52,20 @@ async function main() {
   const telegram = new TelegramAdapter(TOKEN, acp);
   telegram.start();
   console.log("✅ Telegram bot online\n");
+
+  // Wire up activity notifier if NOTIFY_CHAT_ID is configured.
+  // This gives you a real-time feed of every tool call Kiro makes,
+  // without blocking Kiro on Telegram delivery.
+  const notifyChatId = process.env.NOTIFY_CHAT_ID;
+  if (notifyChatId) {
+    acp.notifier = new TelegramNotifier(telegram.bot, notifyChatId);
+    console.log(`✅ Activity notifications → chat ${notifyChatId}`);
+  }
+
+  if (process.env.DEBUG_ACP_LOG) {
+    console.log(`🔍 ACP debug log → ${process.env.DEBUG_ACP_LOG}`);
+  }
+
   console.log("🚀 Send a message to your bot on Telegram!\n");
 
   // Graceful shutdown
