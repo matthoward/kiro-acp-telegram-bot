@@ -19,7 +19,7 @@ Connect [Kiro CLI](https://kiro.dev/cli/) to Telegram using the [Agent Client Pr
 3. **Session created** — `session/new` sets the workspace and loads MCP servers
 4. **Telegram message arrives** → forwarded as `session/prompt` to Kiro
 5. **Kiro streams response** via `session/update` notifications (agent_message_chunk)
-6. **Kiro uses tools** — file reads, terminal commands, MCP tools — all handled internally
+6. **Kiro uses tools** — file reads, terminal commands, MCP tools executed by the bridge; each fs/terminal call fires a Telegram notification so you can watch the work in real-time
 7. **Response sent back** to Telegram, split if >4096 chars
 
 ## Quick Start
@@ -50,6 +50,8 @@ npm start
 | `KIRO_WORKSPACE` | No | Current directory | Workspace directory Kiro operates in |
 | `ALLOWED_USERS` | No | _(all users)_ | Comma-separated Telegram user IDs. Get yours from [@userinfobot](https://t.me/userinfobot) |
 | `KIRO_AGENT` | No | _(default agent)_ | Custom agent name from `.kiro/agents/` |
+| `NOTIFY_CHAT_ID` | No | _(disabled)_ | Telegram chat ID to receive a real-time activity feed of every file read/write and shell command Kiro executes. Get a chat ID: message your bot, then call the [getUpdates API](https://core.telegram.org/bots/api#getupdates) and read `chat.id`. |
+| `DEBUG_ACP_LOG` | No | _(disabled)_ | File path to append all raw JSON-RPC ACP traffic (both directions) for protocol inspection. Example: `/tmp/acp-debug.jsonl`. Remove in production. |
 
 > **Finding your Telegram user ID:** Message [@userinfobot](https://t.me/userinfobot) on Telegram. It replies with your numeric ID.
 

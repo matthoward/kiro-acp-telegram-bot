@@ -61,7 +61,7 @@ disown
 
 ```bash
 # Syntax check
-node -c src/acp-client.js && node -c src/telegram.js && node -c src/index.js
+node -c src/acp-client.js && node -c src/telegram.js && node -c src/notifier.js && node -c src/index.js
 
 # Test ACP connection only (no Telegram)
 node -e "
@@ -88,7 +88,8 @@ kiro-acp-telegram-bot/
 ├── src/
 │   ├── index.js          # Entry point, env loading, lifecycle
 │   ├── acp-client.js     # ACP protocol client (JSON-RPC 2.0/stdio)
-│   └── telegram.js       # Telegram Bot API adapter
+│   ├── telegram.js       # Telegram Bot API adapter
+│   └── notifier.js       # Fire-and-forget activity feed for tool calls
 ├── .env.example           # Environment variable template
 ├── .gitignore
 ├── package.json
